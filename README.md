@@ -1,4 +1,7 @@
 # swimming_game
+
+[Product page](https://matthewdeanmartin.github.io/swimming_game/)
+
 A two player rhythm game.
 
 ## swimming game
