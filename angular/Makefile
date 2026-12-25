@@ -48,4 +48,4 @@ clean:
 # 6. Test: Run unit tests
 .PHONY: test
 test:
-	npm test
+	npx ng test --watch=false

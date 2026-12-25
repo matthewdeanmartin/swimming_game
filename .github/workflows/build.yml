@@ -2,42 +2,51 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: angular
     steps:
-      - name: Checkout 🛎️
-        uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-
-
-
-      - name: Setup Node.js ⚙️
-        uses: actions/setup-node@v7.2.0
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: 20
-          cache: 'npm'
-          cache-dependency-path: angular/package-lock.json
-
-      - name: Initialize (Install Deps) 📦
-        run: make init
-
-      - name: Build for GitHub Pages 🏗️
-        # We extract the repository name automatically (e.g., "user/repo" -> "repo")
-        run: |
-          REPO_NAME=${GITHUB_REPOSITORY#*/}
-          make build-gh REPO_NAME=$REPO_NAME
-
-      - name: Deploy 🚀
-        uses: JamesIves/github-pages-deploy-action@v4.9.0
+          node-version: 24
+          package-manager-cache: false
+      - run: make init
+      - run: make test
+      - run: make build-gh REPO_NAME="${GITHUB_REPOSITORY#*/}"
+      - uses: actions/upload-pages-artifact@v5.0.1
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
-          folder: dist/swimming-game/browser # Update 'swimming-game' if your package.json name differs
-          branch: gh-pages
+          path: angular/dist/swimming-game/browser
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5.0.1
+        id: deployment

@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild, AfterViewInit, OnDestroy, HostListener } from '@angular/core';
+import { Component, ElementRef, ViewChild, AfterViewInit, OnDestroy, HostListener, signal } from '@angular/core';
 
 // --- Configuration ---
 const SCREEN_WIDTH = 1000;
@@ -249,8 +249,9 @@ export class SwimmingGameComponent implements AfterViewInit, OnDestroy {
   private previousTime: number = 0;
   private players: Player[] = [];
 
-  public gameState: 'playing' | 'winner' | 'drowned' = 'playing';
-  public winnerName: string = '';
+  // Signals: the animation loop changes these, and Angular does not watch plain fields there.
+  public readonly gameState = signal<'playing' | 'winner' | 'drowned'>('playing');
+  public readonly winnerName = signal('');
   public instructions = "P1: A/D Stroke, S Kick, W Breathe | P2: J/L Stroke, K Kick, I Breathe";
 
   ngAfterViewInit(): void {
@@ -277,8 +278,8 @@ export class SwimmingGameComponent implements AfterViewInit, OnDestroy {
       new Player("Red", { left: 'KeyA', right: 'KeyD', kick: 'KeyS', breathe: 'KeyW' }, COLORS.RED, 150),
       new Player("Blue", { left: 'KeyJ', right: 'KeyL', kick: 'KeyK', breathe: 'KeyI' }, COLORS.BLUE, 350)
     ];
-    this.gameState = 'playing';
-    this.winnerName = '';
+    this.gameState.set('playing');
+    this.winnerName.set('');
     this.previousTime = performance.now();
   }
 
@@ -287,7 +288,7 @@ export class SwimmingGameComponent implements AfterViewInit, OnDestroy {
     if (event.repeat) return;
 
     // Handle Restart
-    if (this.gameState !== 'playing' && event.code === 'Space') {
+    if (this.gameState() !== 'playing' && event.code === 'Space') {
       this.initGame();
       return;
     }
@@ -307,7 +308,7 @@ export class SwimmingGameComponent implements AfterViewInit, OnDestroy {
   }
 
   update(dt: number, totalTime: number) {
-    if (this.gameState !== 'playing') return; // Pause updates if game over
+    if (this.gameState() !== 'playing') return; // Pause updates if game over
 
     let activeWinner: Player | null = null;
     let allDrowned = true;
@@ -319,10 +320,10 @@ export class SwimmingGameComponent implements AfterViewInit, OnDestroy {
     });
 
     if (activeWinner) {
-      this.gameState = 'winner';
-      this.winnerName = (activeWinner as Player).name;
+      this.gameState.set('winner');
+      this.winnerName.set((activeWinner as Player).name);
     } else if (allDrowned) {
-      this.gameState = 'drowned';
+      this.gameState.set('drowned');
     }
   }
 
