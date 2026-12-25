@@ -14,14 +14,14 @@ jobs:
 
     steps:
       - name: Checkout 🛎️
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
 
 
       - name: Setup Node.js ⚙️
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 20
           cache: 'npm'
@@ -36,7 +36,7 @@ jobs:
           make build-gh REPO_NAME=$REPO_NAME
 
       - name: Deploy 🚀
-        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
+        uses: JamesIves/github-pages-deploy-action@v4.9.0
         with:
           folder: dist/swimming-game/browser # Update 'swimming-game' if your package.json name differs
           branch: gh-pages
